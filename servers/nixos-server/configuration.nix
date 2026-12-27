@@ -11,7 +11,6 @@
     ./services/ddns.nix
     ./services/blog.nix
     ./services/demo.nix
-    ./services/slack-deploy.nix
     ./services/builds.nix
   ];
 

@@ -9,7 +9,6 @@
       file = ../../secrets/demo-deploy-key.age;
       owner = "demo";
     };
-    slack-deploy-env.file = ../../secrets/slack-deploy-env.age;
     # Same file as slack-webhook (common/nixos/shared-secrets.nix), readable by the builds publish CGI.
     slack-webhook-ios-build = {
       file = ../../secrets/slack-webhook.age;
