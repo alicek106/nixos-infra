@@ -2,7 +2,7 @@
 # KVM (kernel) runs the guest CPU; QEMU emulates the devices; libvirt manages QEMU
 # from domain XML files (virsh). Networking is our own br-vm (vm-network.nix),
 # not libvirt's built-in networks.
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
   virtualisation.libvirtd = {
     enable = true;
@@ -23,6 +23,12 @@
     # saves VM memory to disk, which doesn't work with a passed-through GPU.
     onShutdown = "shutdown";
   };
+
+  # The libvirtd module always puts cloud-hypervisor on the path of virtchd (libvirt's
+  # cloud-hypervisor driver). nixos-26.05 marks cloud-hypervisor-53.1 insecure
+  # (GHSA-v7p5-939x-236r), so evaluation fails. Our VMs run on QEMU only, so drop it.
+  # Remove this once 26.05 ships a fixed cloud-hypervisor (55.0 in unstable).
+  systemd.services.virtchd.path = lib.mkForce [ ];
 
   # Lets the desktop user run `virsh` against qemu:///system without sudo.
   # (Group changes apply only after logging in again.)
