@@ -46,59 +46,31 @@
         devsisters-linux = "100.64.0.3"; # not used, not nix managed
         nixos-desktop = "100.64.0.4"; # desktop server, proxmos
       };
-    in
-    {
-      nixosConfigurations.nixos-server = nixpkgs.lib.nixosSystem {
+
+      mkServer = name: extraModules: nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit tailscaleIPs; };
         modules = [
           disko.nixosModules.disko
           agenix.nixosModules.default
-          ./nixos-server/disk-config.nix
-          ./nixos-server/configuration.nix
+          home-manager.nixosModules.home-manager
           # 아래의 nixpkgs 라는 키워드는 output의 args로 들어온 nixpkgs와는 관련이 없는, nix에서 자체적으로 정한 키워드임.
           { nixpkgs.overlays = [ channelsOverlay ]; }
-          { environment.systemPackages = [ agenix.packages.${system}.default ]; }
-          home-manager.nixosModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            # home directory (e.g. ~/.claude/settings.json) 에 파일이 이미 있으면 백업하고 작업한다.
-            home-manager.backupFileExtension = "hm-bak";
-            home-manager.users.alicek106 = import ./home/profile.nix {
-              username = "alicek106";
-              homeDirectory = "/home/alicek106";
-            };
-          }
-        ];
-      };
-
-      nixosConfigurations.nixos-desktop = nixpkgs.lib.nixosSystem {
-        inherit system;
-        specialArgs = { inherit tailscaleIPs; };
-        modules = [
-          disko.nixosModules.disko
-          agenix.nixosModules.default
-          ./nixos-desktop/disk-config.nix
-          ./nixos-desktop/configuration.nix
-          { nixpkgs.overlays = [ channelsOverlay ]; }
-          # services.minecraft-servers module + pkgs.fabricServers.* packages
-          nix-minecraft.nixosModules.minecraft-servers
-          { nixpkgs.overlays = [ nix-minecraft.overlay ]; }
           # agenix CLI (시크릿 편집: agenix -e)
           { environment.systemPackages = [ agenix.packages.${system}.default ]; }
-          home-manager.nixosModules.home-manager
-          {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "hm-bak";
-            home-manager.users.desktop = import ./home/profile.nix {
-              username = "desktop";
-              homeDirectory = "/home/desktop";
-            };
-          }
-        ];
+          ./common/nixos
+          ./servers/${name}/configuration.nix
+        ] ++ extraModules;
       };
+    in
+    {
+      nixosConfigurations.nixos-server = mkServer "nixos-server" [ ];
+
+      nixosConfigurations.nixos-desktop = mkServer "nixos-desktop" [
+        # services.minecraft-servers module + pkgs.fabricServers.* packages
+        nix-minecraft.nixosModules.minecraft-servers
+        { nixpkgs.overlays = [ nix-minecraft.overlay ]; }
+      ];
 
       nixosConfigurations.installer = nixpkgs.lib.nixosSystem {
         inherit system;

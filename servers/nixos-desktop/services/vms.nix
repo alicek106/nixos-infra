@@ -1,17 +1,17 @@
-# Registers the VMs with libvirt from the domain XML files in nixos-desktop/vms/.
+# Registers the VMs with libvirt from the domain XML files in servers/nixos-desktop/vms/.
 # Defining a VM only registers it; it does not start it (no autostart, see VM_PLAN.md).
 { config, pkgs, ... }:
 let
   # Fill in nix store paths that can't be written into the XML file directly.
   # replaceVars fails the build if any @placeholder@ is left unreplaced.
-  winBankXml = pkgs.replaceVars ../../vms/win-bank.xml {
+  winBankXml = pkgs.replaceVars ../vms/win-bank.xml {
     # pkgs.virtio-win is the unpacked driver directory (the build result).
     # Its .src attribute is the raw input it was built from: the original virtio-win.iso,
     # downloaded with a pinned hash. The VM needs an ISO to attach as a CD, so use .src.
     virtioWinIso = "${pkgs.virtio-win.src}";
   };
 
-  winGameXml = pkgs.replaceVars ../../vms/win-game.xml {
+  winGameXml = pkgs.replaceVars ../vms/win-game.xml {
     virtioWinIso = "${pkgs.virtio-win.src}";
     # UEFI firmware with Secure Boot. The .ms VARS template has the Microsoft keys enrolled.
     ovmfCode = "${pkgs.OVMFFull.fd}/FV/OVMF_CODE.fd";

@@ -13,9 +13,12 @@ Both: GPT + btrfs (zstd compression, subvolumes: root/nix/home/var), systemd-boo
 
 ## Nix layout
 
-Top level = "shared vs. per-host". Anything both machines use lives at repo root
-(`home/`, `modules/`, `secrets/`); anything specific to one machine lives under its own
-`nixos-server/` or `nixos-desktop/` directory.
+Where a file goes:
+
+- Used by one machine only → `servers/<host>/`
+- Applied to every machine → `common/` (system settings in `common/nixos/`, user environment in
+  `common/home/`)
+- Cloud resources outside the machines (Cloudflare, Route53) → `terraform/`
 
 ```
 <repo root>                        # github: alicek106/nixos-infra
@@ -23,30 +26,42 @@ Top level = "shared vs. per-host". Anything both machines use lives at repo root
 │                                  #   outputs: nixosConfigurations.nixos-server / .nixos-desktop / .installer (ISO)
 │                                  #   tailscaleIPs map lives here, passed down via specialArgs
 ├── flake.lock
-├── home/                          # shared home-manager profile (shell/tools/git/neovim/claude-code)
-│   └── profile.nix                      # parameterized: { username, homeDirectory } → module
-├── modules/                       # shared NixOS-level modules (both hosts import these)
-│   ├── tailscale-client.nix             # { hostIP } → module; enables tailscale client
-│   ├── mk-s3-backup-pair.nix            # { bucket, cred } → factory for S3 backup/restore unit pairs
-│   ├── block-sctp.nix                   # blocks the sctp kernel module (nginx2root privesc mitigation)
-│   └── shared-secrets.nix               # declares the agenix secrets both hosts need (nixos-credential)
+├── common/                        # applied to every host
+│   ├── nixos/                           # shared NixOS modules (default.nix imports all of them)
+│   │   ├── base.nix                     # boot/locale/nix/gc/zram + base packages
+│   │   ├── user.nix                     # homelab.username → login user + home-manager
+│   │   ├── openssh.nix                  # sshd settings, opens port 22
+│   │   ├── ssh-keys.nix                 # authorized keys (hosts + installer)
+│   │   ├── tailscale-client.nix         # tailscale client, homelab.tailnetIP (looked up by hostName)
+│   │   ├── tailscale-backup.nix         # tailscale state → S3
+│   │   ├── shared-secrets.nix           # agenix secrets both hosts need (nixos-credential/slack-webhook)
+│   │   ├── slack-alert.nix              # slack-alert@ unit for failed services
+│   │   └── block-sctp.nix               # blocks the sctp kernel module (nginx2root privesc mitigation)
+│   ├── home/                            # shared home-manager profile (shell/tools/git/neovim/claude-code)
+│   │   └── profile.nix                  # parameterized: { username, homeDirectory } → module
+│   └── lib/
+│       └── mk-s3-backup-pair.nix        # { bucket, cred } → factory for S3 backup/restore unit pairs
 ├── secrets/                       # shared agenix store (both hosts are recipients)
 │   ├── secrets.nix                      # agenix recipient list (do not read/edit via Claude)
 │   └── *.age
-├── nixos-server/                  # the server-only config (flake output: .#nixos-server)
-│   ├── configuration.nix                # networking.hostName = "nixos-alicek106" (legacy name, kept)
-│   ├── hardware-configuration.nix       # auto-generated (do not edit)
-│   ├── disk-config.nix                  # disko disk partitioning
-│   ├── secrets.nix                      # server-only secrets (aliced-env/slack-webhook/cloudflared-token)
-│   └── modules/services/                # server-only services (headscale/gitea/blog/backup/...)
-├── nixos-desktop/                 # the desktop-only config (flake output: .#nixos-desktop)
-│   ├── configuration.nix
-│   ├── hardware-configuration.nix       # auto-generated (do not edit)
-│   ├── disk-config.nix
-│   └── modules/services/backup.nix       # desktop-only: tailscale state → S3
+├── servers/                       # per-host configs
+│   ├── nixos-server/                    # the server-only config (flake output: .#nixos-server)
+│   │   ├── configuration.nix            # networking.hostName = "nixos-alicek106" (legacy name, kept)
+│   │   ├── hardware-configuration.nix   # auto-generated (do not edit)
+│   │   ├── disk-config.nix              # disko disk partitioning
+│   │   ├── secrets.nix                  # server-only secrets (aliced-env/slack-webhook/cloudflared-token)
+│   │   └── services/                    # server-only services (headscale/gitea/blog/backup/...)
+│   └── nixos-desktop/                   # the desktop-only config (flake output: .#nixos-desktop)
+│       ├── configuration.nix
+│       ├── hardware-configuration.nix   # auto-generated (do not edit)
+│       ├── disk-config.nix
+│       ├── secrets.nix                  # desktop-only secrets (jenkins/ios-build)
+│       ├── services/                    # desktop-only services (jenkins/k3s/libvirt/minecraft/...)
+│       └── vms/                         # libvirt domain XML files
 ├── apply                          # ./apply [target] — detects host by tailscale0 IP, runs nixos-rebuild switch
-└── installer/                     # custom ISO for headless remote install (flake output: .#installer)
-    └── installer.nix                    # installer with sshd + macbook key baked in
+├── installer/                     # custom ISO for headless remote install (flake output: .#installer)
+│   └── installer.nix                    # installer with sshd + macbook key baked in
+└── terraform/                     # Cloudflare/Route53 resources (run with tofu, not used by nix)
 ```
 
 ## Key commands
@@ -91,7 +106,8 @@ nix flake update
 ## NixOS working rules
 
 ### Adding a package
-Add to `environment.systemPackages` in `configuration.nix`:
+Add to `environment.systemPackages` in `servers/<host>/configuration.nix`, or in
+`common/nixos/base.nix` if every host needs it:
 ```nix
 environment.systemPackages = with pkgs; [ vim claude-code new-package ];
 ```
@@ -111,10 +127,10 @@ and expose it via `channelsOverlay` as `pkgs.<name>`. Do not inline-`import` a c
 module. (A pinned commit is also recorded in flake.lock, so reproducibility is preserved.)
 
 ### Adding a service
-When a service grows, split it into its own file under `modules/services/` and include it via
-`imports` in `configuration.nix`:
+When a service grows, split it into its own file under `servers/<host>/services/` and include it
+via `imports` in that host's `configuration.nix`:
 ```nix
-imports = [ ./hardware-configuration.nix ./modules/services/nginx.nix ];
+imports = [ ./hardware-configuration.nix ./services/nginx.nix ];
 ```
 
 ### Opening firewall ports
@@ -145,7 +161,7 @@ networking.firewall.allowedTCPPorts = [ 22 80 443 ];
 
 While working, the `nix-change-review` skill (reproducibility/convention/documentation checklist) is
 auto-referenced, and there are hooks for auto-formatting after `.nix` edits (nixpkgs-fmt) and for
-reproducibility-smell detection on stop (declared in `nixos-server/home/claude-code.nix`).
+reproducibility-smell detection on stop (declared in `common/home/claude-code.nix`).
 
 ## Working & communication principles (mandatory)
 - **Assume the user can also be wrong**: do not uncritically accept the user's opinions, claims, or
@@ -172,7 +188,7 @@ reproducibility-smell detection on stop (declared in `nixos-server/home/claude-c
 
 ## Currently open ports
 - 22: SSH (ed25519 key auth only, root login disabled)
-- 80/443 (TCP): nginx — headscale control plane (443 TLS) + HTTP→HTTPS redirect (80). (`modules/services/headscale.nix`)
+- 80/443 (TCP): nginx — headscale control plane (443 TLS) + HTTP→HTTPS redirect (80). (`servers/nixos-server/services/headscale.nix`)
 - 3478/41641 (UDP): Tailscale STUN (3478) · WireGuard direct connection (41641). The router must also
   forward this UDP for direct P2P (falls back to DERP relay if not forwarded).
 - gitea (3000) · aliced (8080) bind only to the tailnet IP (100.64.0.2) → not opened in the firewall (zero external exposure).

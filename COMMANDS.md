@@ -4,9 +4,9 @@
 
 ```bash
 nix flake check                                          # 문법 및 assertion 검증
-sudo nixos-rebuild dry-activate --flake .#nixos-alicek106  # 변경 프리뷰
-sudo nixos-rebuild test   --flake .#nixos-alicek106      # 재부팅 없이 임시 적용
-sudo nixos-rebuild switch --flake .#nixos-alicek106      # 실제 적용, boot generation 생성
+sudo nixos-rebuild dry-activate --flake .#nixos-server     # 변경 프리뷰
+sudo nixos-rebuild test   --flake .#nixos-server         # 재부팅 없이 임시 적용
+sudo nixos-rebuild switch --flake .#nixos-server         # 실제 적용, boot generation 생성
 sudo nixos-rebuild switch --rollback                     # 직전 설정으로 롤백
 
 # unstable flake update

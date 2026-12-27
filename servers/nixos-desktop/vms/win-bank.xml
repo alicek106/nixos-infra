@@ -2,7 +2,7 @@
   win-bank: Windows 11 VM for internet banking only. No GPU passthrough.
   See nixos-desktop/VM_PLAN.md.
   The virtio driver ISO path below is a placeholder (name wrapped in "@"). nix replaces it
-  with the real /nix/store path at build time (nixos-desktop/modules/services/vms.nix).
+  with the real /nix/store path at build time (servers/nixos-desktop/services/vms.nix).
 -->
 <domain type='kvm'>
   <name>win-bank</name>

@@ -8,18 +8,10 @@ let
   matchPassword = config.age.secrets.ios-build-match-password;
   webhookToken = config.age.secrets.jenkins-gitea-webhook-token;
   ascApiKey = config.age.secrets.appstore-connect-api-key;
-  # modules/shared-secrets.nix, SLACK_WEBHOOK_URL=... env file
+  # common/nixos/shared-secrets.nix, SLACK_WEBHOOK_URL=... env file
   slackWebhook = config.age.secrets.slack-webhook;
 in
 {
-  age.secrets = {
-    # /run/agenix/<file name>에 해당 암호화된 age 파일을 복호화해서 위치하게 만든다.
-    jenkins-admin-password.file = ../../../../secrets/jenkins-admin-password.age;
-    ios-build-match-password.file = ../../../../secrets/ios-build-match-password.age;
-    jenkins-gitea-webhook-token.file = ../../../../secrets/jenkins-gitea-webhook-token.age;
-    appstore-connect-api-key.file = ../../../../secrets/appstore-connect-api-key.age;
-  };
-
   # jenkins가 실행되는 uid, gid로 hostpath mount 디렉터리를 바꿔서 파일 rw가 가능하도록 만들어야 함
   systemd.tmpfiles.rules = [ "d ${jenkinsHome} 0750 1000 1000 -" ];
 

@@ -29,8 +29,8 @@ sudo nixos-rebuild switch --flake .#<target>
 
 ## tailscale nodes
 
-- `nixos-server` (`nixos-server/`)
-- `nixos-desktop` (`nixos-desktop/`)
+- `nixos-server` (`servers/nixos-server/`)
+- `nixos-desktop` (`servers/nixos-desktop/`)
 - m4-mackbook
 - devsisters-linux (빨콩 노트북)
 
@@ -40,7 +40,7 @@ sudo nixos-rebuild switch --flake .#<target>
 2. 디스크 파티션 및 nixos 설치
    ```bash
    sudo nix --experimental-features "nix-command flakes" run .#disko -- \
-     --mode disko ./nixos-server/disk-config.nix
+     --mode disko ./servers/nixos-server/disk-config.nix
    sudo nixos-install --flake .#nixos-server
    # 이후 USB 빼고 재부팅
    ```

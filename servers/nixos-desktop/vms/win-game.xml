@@ -1,8 +1,8 @@
 <!--
   win-game: Windows 11 VM for gaming, with the GTX 1660 SUPER passed through.
-  See nixos-desktop/VM_PLAN.md. The GPU is held by vfio-pci on the host (modules/services/vfio.nix).
+  See nixos-desktop/VM_PLAN.md. The GPU is held by vfio-pci on the host (services/vfio.nix).
   Names wrapped in "@" are placeholders. nix replaces them with real /nix/store paths at
-  build time (nixos-desktop/modules/services/vms.nix).
+  build time (servers/nixos-desktop/services/vms.nix).
 -->
 <domain type='kvm'>
   <name>win-game</name>

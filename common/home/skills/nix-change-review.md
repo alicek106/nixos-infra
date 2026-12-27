@@ -1,6 +1,6 @@
 ---
 name: nix-change-review
-description: Use when creating or modifying any Nix code in this repo (*.nix files, flake.nix, home-manager modules under home/, package derivations, configuration.nix). Reviews the change for reproducibility, project conventions/best-practices, and README documentation duties before finishing.
+description: Use when creating or modifying any Nix code in this repo (*.nix files, flake.nix, home-manager modules under common/home/, package derivations, configuration.nix). Reviews the change for reproducibility, project conventions/best-practices, and README documentation duties before finishing.
 ---
 
 # Nix change review (nix-change-review)
@@ -20,12 +20,12 @@ these "non-reproducible smells" are present:
 - whether `flake.lock` is committed (the crux of pinning input versions)
 
 ## 2. Conventions / structure
-- Where packages go: system-wide / services / root → `configuration.nix`; personal user env → `home/*.nix`
+- Where packages go: system-wide / services / root → `configuration.nix`; personal user env → `common/home/*.nix`
 - Version channels: default is 26.05 (`pkgs.foo`), newer versions via `pkgs.unstable.foo` (flake.nix `channelsOverlay`).
   Pin a specific old version via a named input + `channelsOverlay` (no inline import of a commit hash).
-- Keep modules small and single-purpose (like `home/shell.nix`, `home/git.nix`); wire them into `home/profile.nix`'s `imports`.
+- Keep modules small and single-purpose (like `common/home/shell.nix`, `common/home/git.nix`); wire them into `common/home/profile.nix`'s `imports`.
 - **Simplicity**: written so a nix beginner can follow it. Avoid unnecessary abstraction/complexity.
-- Put shell/lua etc. in separate files (`home/statusline.sh`, `home/nvim/*.lua`) and wrap them with nix.
+- Put shell/lua etc. in separate files (`common/home/statusline.sh`, `common/home/nvim/*.lua`) and wrap them with nix.
 
 ## 3. Documentation duty (README.md)
 - **If a non-reproducible / non-nix-like setting is genuinely required** → it MUST be documented in

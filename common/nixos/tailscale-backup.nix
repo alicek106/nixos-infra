@@ -1,7 +1,7 @@
 { config, pkgs, lib, ... }:
 let
   mkS3BackupPair =
-    import ../../../modules/mk-s3-backup-pair.nix { inherit lib pkgs; }
+    import ../lib/mk-s3-backup-pair.nix { inherit lib pkgs; }
       {
         bucket = "alicek106-backup";
         cred = config.age.secrets.nixos-credential.path;
