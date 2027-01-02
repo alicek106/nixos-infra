@@ -50,6 +50,7 @@ Where a file goes:
 │   │   ├── hardware-configuration.nix   # auto-generated (do not edit)
 │   │   ├── disk-config.nix              # disko disk partitioning
 │   │   ├── secrets.nix                  # server-only secrets (aliced-env/slack-webhook/cloudflared-token)
+│   │   ├── network.nix                  # static LAN IP (no DHCP) — router must reserve it (see README)
 │   │   └── services/                    # server-only services (headscale/gitea/blog/backup/...)
 │   └── nixos-desktop/                   # the desktop-only config (flake output: .#nixos-desktop)
 │       ├── configuration.nix
