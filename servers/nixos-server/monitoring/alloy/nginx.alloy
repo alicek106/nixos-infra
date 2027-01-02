@@ -1,0 +1,55 @@
+// nginx metrics and access logs (server only).
+// Loaded together with common/nixos/alloy/host.alloy, so it can use
+// prometheus.remote_write.default and loki.write.default from that file.
+
+// ---------- Metrics ----------
+
+prometheus.scrape "nginx" {
+  targets         = [{"__address__" = "127.0.0.1:9113"}]
+  job_name        = "nginx"
+  scrape_interval = "30s"
+  forward_to      = [prometheus.remote_write.default.receiver]
+}
+
+// ---------- Logs ----------
+
+local.file_match "nginx" {
+  path_targets = [{"__path__" = "/var/log/nginx/access.log", "job" = "nginx"}]
+}
+
+loki.source.file "nginx" {
+  targets    = local.file_match.nginx.targets
+  // Start at the end of the file: older lines are in the old (non-JSON) format.
+  tail_from_end = true
+  forward_to    = [loki.process.nginx.receiver]
+}
+
+// Each line is JSON (see monitoring/nginx.nix). Only vhost and the status
+// class (2xx, 4xx, ...) become labels; every other field stays in the line
+// and can be searched with "| json" in Grafana.
+loki.process "nginx" {
+  stage.json {
+    expressions = { vhost = "vhost", status = "status", ts = "time" }
+  }
+
+  stage.regex {
+    source     = "status"
+    expression = "^(?P<status_class>[1-5])"
+  }
+  stage.template {
+    source   = "status_class"
+    template = "{{ .Value }}xx"
+  }
+
+  stage.labels {
+    values = { vhost = "", status_class = "" }
+  }
+
+  // Use nginx's own time, not the time Alloy read the line.
+  stage.timestamp {
+    source = "ts"
+    format = "RFC3339"
+  }
+
+  forward_to = [loki.write.default.receiver]
+}

@@ -11,6 +11,7 @@
     ./services/backup.nix
     ./services/ddns.nix
     ./services/net-watchdog.nix
+    ./monitoring
     ./services/blog.nix
     ./services/demo.nix
     ./services/builds.nix

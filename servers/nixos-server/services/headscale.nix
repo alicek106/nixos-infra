@@ -52,6 +52,7 @@
           { name = "gitea.alicek106.net"; type = "A"; value = config.homelab.tailnetIP; }
           { name = "jenkins.alicek106.net"; type = "A"; value = tailscaleIPs.nixos-desktop; }
           { name = "editor.alicek106.net"; type = "A"; value = config.homelab.tailnetIP; } # temp
+          { name = "grafana.alicek106.net"; type = "A"; value = config.homelab.tailnetIP; }
         ];
       };
       # TODO: 나중에 STUN, 릴레이에 쓰이는 서버는 별도로 구축한다.

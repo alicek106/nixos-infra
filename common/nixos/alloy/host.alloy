@@ -1,0 +1,78 @@
+// Alloy config shared by every host.
+// It collects host metrics and journald logs, and pushes them to the
+// monitoring server (Prometheus and Loki on nixos-server).
+//
+// MONITORING_SERVER is set in monitoring-agent.nix (the server's tailnet IP).
+// Every metric and log line gets a "host" label with this machine's hostname.
+
+// ---------- Metrics ----------
+
+// Embedded node_exporter: CPU, memory, disk, network, temperatures (hwmon),
+// NIC link changes (netclass), throttling counts, and more.
+// The systemd collector is off by default, so turn it on for unit states.
+prometheus.exporter.unix "host" {
+  enable_collectors = ["systemd"] # 기본적으로 켜져 있는 node exporter 모듈 (e.g. cpu, meminfo) 에 추가적으로 systemd 모듈을 활성화한다.
+}
+
+prometheus.scrape "host" {
+  targets         = prometheus.exporter.unix.host.targets
+  forward_to      = [prometheus.remote_write.default.receiver]
+  scrape_interval = "30s"
+}
+
+// Other files (e.g. nginx.alloy on the server) also send to this component.
+prometheus.remote_write "default" {
+  endpoint {
+    url = "http://" + sys.env("MONITORING_SERVER") + ":9090/api/v1/write"
+  }
+  external_labels = { host = constants.hostname }
+}
+
+// ---------- Logs ----------
+
+// Turn journald fields into a few labels. Keep labels few:
+// many different label values make Loki slow and heavy.
+loki.relabel "journal" {
+  forward_to = []
+
+  // unit = systemd unit name (e.g. nginx.service)
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+  // Kernel messages have no unit. Label them unit="kernel" so they are easy to find.
+  rule {
+    source_labels = ["__journal__transport"]
+    regex         = "kernel"
+    target_label  = "unit"
+    replacement   = "kernel"
+  }
+  // level = err, warning, info, debug, ...
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+loki.source.journal "journal" {
+  relabel_rules = loki.relabel.journal.rules
+  labels        = { job = "journald" }
+  forward_to    = [loki.process.journal.receiver]
+}
+
+// Drop debug-level lines. Everything from info and up is kept.
+loki.process "journal" {
+  stage.match {
+    selector = "{level=\"debug\"}"
+    action   = "drop"
+  }
+  forward_to = [loki.write.default.receiver]
+}
+
+// Other files (e.g. nginx.alloy on the server) also send to this component.
+loki.write "default" {
+  endpoint {
+    url = "http://" + sys.env("MONITORING_SERVER") + ":3100/loki/api/v1/push"
+  }
+  external_labels = { host = constants.hostname }
+}

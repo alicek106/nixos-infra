@@ -46,7 +46,11 @@ require("lualine").setup({
 
 -- Treesitter (nvim-treesitter main 브랜치): 하이라이팅은 neovim 이 담당.
 -- parser/쿼리는 nix(withPlugins)가 제공하므로 FileType 에서 켜기만 하면 됨.
-local ts_filetypes = { "nix", "lua", "json", "yaml", "bash", "sh", "markdown", "vimdoc" }
+-- Grafana Alloy 설정(*.alloy)은 문법이 HCL과 거의 같아서 hcl로 인식시킨다.
+-- (nixpkgs에 Alloy 전용 parser/플러그인이 없음)
+vim.filetype.add({ extension = { alloy = "hcl" } })
+
+local ts_filetypes = { "nix", "lua", "json", "yaml", "bash", "sh", "markdown", "vimdoc", "hcl" }
 vim.api.nvim_create_autocmd("FileType", {
   pattern = ts_filetypes,
   callback = function()

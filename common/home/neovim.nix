@@ -34,6 +34,7 @@
         markdown
         markdown_inline
         vimdoc
+        hcl # also used for *.alloy (Grafana Alloy config), see nvim/ui.lua
       ]))
 
       nvim-lspconfig

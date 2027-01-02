@@ -9,5 +9,6 @@
     ./shared-secrets.nix
     ./slack-alert.nix
     ./block-sctp.nix
+    ./monitoring-agent.nix
   ];
 }
